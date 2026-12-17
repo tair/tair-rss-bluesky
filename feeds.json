@@ -1,0 +1,23 @@
+[
+  {
+    "name": "jobs",
+    "url": "https://www.arabidopsis.org/api/news/jobs/rss",
+    "text_field": "description",
+    "link_label": "Read more here",
+    "hashtag": "PlantSciJobs"
+  },
+  {
+    "name": "news",
+    "url": "https://www.arabidopsis.org/api/news/breakingnews/rss",
+    "text_field": "title",
+    "link_label": "Read more here",
+    "hashtag": "News"
+  },
+  {
+    "name": "events",
+    "url": "https://www.arabidopsis.org/api/news/events/rss",
+    "text_field": "title",
+    "link_label": "More details",
+    "hashtag": "Events"
+  }
+]
