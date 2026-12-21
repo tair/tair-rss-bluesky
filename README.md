@@ -1,6 +1,6 @@
 # TAIR RSS feeds → Bluesky
 
-Posts new items from TAIR's Jobs, News and Events RSS feeds to Bluesky, once an hour.
+Posts new items from TAIR's Jobs, News and Events RSS feeds to Bluesky, checking every 5 minutes.
 This replaces the three Pipedream workflows. Pipedream Workflows went offline on 2026-12-04.
 
 | Feed | URL | Post text | Link label | Hashtag |
@@ -13,7 +13,7 @@ To change a feed, its wording or its hashtag, edit `feeds.json`.
 
 ## How it works
 
-- A GitHub Action (`.github/workflows/post.yml`) runs `post_feeds.py` every hour at :17 UTC.
+- A GitHub Action (`.github/workflows/post.yml`) runs `post_feeds.py` every 5 minutes. GitHub often starts scheduled runs 5–15 minutes late, so a new item usually appears on Bluesky within 5–20 minutes.
 - `state/posted.json` records which items have been posted. The Action commits it back after each run.
 - Posts look like the last Pipedream Jobs version: the text in quotes, then a clickable
   link label (the URL itself is not typed out, so long URLs never use up the 300-character
@@ -26,20 +26,21 @@ Safety limits:
 - If a feed suddenly has more than 20 new items, for example because TAIR changed its link
   format, nothing is posted and the run fails so someone notices. Run the workflow in `seed`
   mode to accept the new items as already posted.
-- At most 10 posts per feed per run. Any extra wait for the next hour.
+- At most 10 posts per feed per run. Any extra wait for the next run.
 
 ## One-time setup
 
 1. **Bluesky app password.** Sign in to the TAIR Bluesky account and go to
    Settings → Privacy and security → App passwords → Add App Password.
    Name it something like `github-rss`, and copy the password it shows.
-2. **Create a private GitHub repository**, for example in the TAIR GitHub organization, and push this folder to it.
+2. The repository is **public** at https://github.com/tair/tair-rss-bluesky, which makes GitHub Actions free.
+   Only people with write access (Settings → Collaborators and teams) can change it. The Bluesky password is an encrypted secret and can't be read.
 3. **Add two secrets.** In the repository, go to Settings → Secrets and variables → Actions → New repository secret:
    - `BLUESKY_IDENTIFIER`: the account handle, `tairnews.bsky.social`
    - `BLUESKY_APP_PASSWORD`: the app password from step 1
 4. **Check that it works.** On the Actions tab, open "Post TAIR RSS feeds to Bluesky", click
    "Run workflow" and choose mode `dry-run`. The log shows what would be posted. Nothing is posted.
-5. The hourly schedule starts by itself. You can also run it now in mode `post`.
+5. The 5-minute schedule starts by itself. You can also run it now in mode `post`.
 
 ### Posts missed during the outage
 
@@ -57,10 +58,19 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python post_feeds.py --dry-run
 ```
 
+## Stopping it
+
+- **Pause:** Actions tab → "Post TAIR RSS feeds to Bluesky" → ⋯ → **Disable workflow**. Re-enable the same way.
+- **Emergency stop:** on bsky.app as tairnews, Settings → Privacy and security → App passwords → delete `github-rss`.
+  To restart, create a new app password and replace the `BLUESKY_APP_PASSWORD` secret.
+- Posts that already went out have to be deleted on Bluesky by hand.
+
 ## Costs and upkeep
 
-- Each hourly run takes well under a minute. In a private repository that is about
-  720 Actions minutes a month, within the free 2,000 minutes on GitHub Free.
+- Actions are free for public repositories.
+- Public repositories have scheduled workflows turned off after 60 days without activity. The
+  workflow commits `state/posted.json` whenever it posts, which normally keeps it active. If it is
+  turned off, GitHub emails a warning, and **Enable workflow** on the Actions tab turns it back on.
 - If posting stops, the Actions tab shows the failed run and its error. GitHub emails a
   failed scheduled run to the person who last changed the workflow file.
 - If the app password is revoked or changed, update the `BLUESKY_APP_PASSWORD` secret.
