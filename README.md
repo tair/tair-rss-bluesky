@@ -43,9 +43,11 @@ Safety limits:
 
 ### Posts missed during the outage
 
-`state/posted.json` was seeded on 2026-12-17 with every item published **before 2026-12-04**.
-So the first real run posts the items that appeared during the outage: 7 jobs and 1 event
-as of 2026-12-17. If you don't want those posted, run the workflow once in mode `seed`
+`state/posted.json` was seeded with every item published **before 2026-12-04**, then checked
+against @tairnews.bsky.social on 2026-12-21. One older job had never been posted
+("Postdoctoral Researcher Position, Plant-Nematode-Microbe Interactions", dated 2026-12-02),
+so it was left unmarked. The first real run posts the 9 items Bluesky is missing:
+8 jobs and 1 event as of 2026-12-21. If you don't want those posted, run the workflow once in mode `seed`
 **before** the first `post` run. That marks everything currently in the feeds as already posted.
 
 ## Running it on your own computer
