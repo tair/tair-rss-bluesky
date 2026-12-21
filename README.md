@@ -35,7 +35,7 @@ Safety limits:
    Name it something like `github-rss`, and copy the password it shows.
 2. **Create a private GitHub repository**, for example in the TAIR GitHub organization, and push this folder to it.
 3. **Add two secrets.** In the repository, go to Settings → Secrets and variables → Actions → New repository secret:
-   - `BLUESKY_IDENTIFIER`: the account handle, for example `arabidopsis.bsky.social`
+   - `BLUESKY_IDENTIFIER`: the account handle, `tairnews.bsky.social`
    - `BLUESKY_APP_PASSWORD`: the app password from step 1
 4. **Check that it works.** On the Actions tab, open "Post TAIR RSS feeds to Bluesky", click
    "Run workflow" and choose mode `dry-run`. The log shows what would be posted. Nothing is posted.
