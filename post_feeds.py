@@ -40,6 +40,7 @@ import requests
 HERE = Path(__file__).resolve().parent
 FEEDS_FILE = HERE / "feeds.json"
 STATE_FILE = HERE / "state" / "posted.json"
+OUTAGE_FILE = HERE / "state" / "feed_outages.json"  # feeds that can't be read right now
 
 BSKY_SERVICE = "https://bsky.social"
 MAX_GRAPHEMES = 300  # Bluesky's post length limit, counted in graphemes
@@ -48,6 +49,13 @@ MAX_GRAPHEMES = 300  # Bluesky's post length limit, counted in graphemes
 # changed its link format), stop instead of flooding the Bluesky account.
 MAX_NEW_PER_FEED = 20   # more new items than this in one feed: post nothing, fail the run
 MAX_POSTS_PER_RUN = 10  # per feed; any extra wait for the next run
+
+
+# TAIR's website now and then refuses a request (403) and works again on the next run. Fail the
+# run, which makes GitHub send an email, only when a feed has been unreadable for this long.
+# While it stays unreadable, fail again only every OUTAGE_REPEAT.
+OUTAGE_ALERT_AFTER = dt.timedelta(hours=1)
+OUTAGE_REPEAT = dt.timedelta(hours=6)
 
 
 # ---------- feed items ----------
@@ -175,6 +183,30 @@ def save_state(state):
     STATE_FILE.write_text(json.dumps(out, indent=1) + "\n")
 
 
+def load_outages():
+    if OUTAGE_FILE.exists():
+        return json.loads(OUTAGE_FILE.read_text())
+    return {}
+
+
+def save_outages(outages):
+    OUTAGE_FILE.parent.mkdir(exist_ok=True)
+    OUTAGE_FILE.write_text(json.dumps(outages, indent=1, sort_keys=True) + "\n")
+
+
+def note_outage(outages, name, now):
+    """Record that a feed could not be read. Returns (time since the first failure,
+    whether this run should fail and so alert someone)."""
+    rec = outages.setdefault(name, {"since": now.isoformat()})
+    down = now - dt.datetime.fromisoformat(rec["since"])
+    last = rec.get("alerted")
+    due = down >= OUTAGE_ALERT_AFTER and (
+        last is None or now - dt.datetime.fromisoformat(last) >= OUTAGE_REPEAT)
+    if due:
+        rec["alerted"] = now.isoformat()
+    return down, due
+
+
 # ---------- main ----------
 
 def main():
@@ -198,6 +230,8 @@ def main():
         cutoff = dt.datetime.fromisoformat(args.seed_before).replace(tzinfo=dt.timezone.utc)
 
     state = load_state()
+    outages = load_outages()
+    now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     bsky = None
     problems = []
 
@@ -206,8 +240,15 @@ def main():
         try:
             entries = fetch_feed(feed)
         except Exception as e:  # one broken feed should not stop the others
-            problems.append(f"{name}: could not read feed: {e}")
+            down, alert = note_outage(outages, name, now)
+            msg = f"{name}: could not read feed (failing for {int(down.total_seconds() // 60)} min): {e}"
+            if alert or args.seed or cutoff:  # someone running a seed needs to know at once
+                problems.append(msg)
+            else:
+                print(f"::warning::{msg}. Will try again next run.")
             continue
+        if outages.pop(name, None):
+            print(f"[{name}] feed is readable again")
 
         seen = set(state.get(name, []))
 
@@ -265,6 +306,7 @@ def main():
 
     if not args.dry_run:
         save_state(state)
+        save_outages(outages)
 
     if problems:
         print("\nPROBLEMS:\n- " + "\n- ".join(problems), file=sys.stderr)

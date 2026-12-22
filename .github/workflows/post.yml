@@ -16,7 +16,7 @@ on:
         default: "2026-12-04"
 
 permissions:
-  contents: write   # to commit state/posted.json
+  contents: write   # to commit the files in state/
 
 concurrency:
   group: post-feeds
@@ -55,7 +55,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state/posted.json 2>/dev/null || exit 0
+          git add state/
           git diff --cached --quiet && exit 0
           git commit -m "Update posted items"
           git push

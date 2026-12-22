@@ -13,7 +13,7 @@ To change a feed, its wording or its hashtag, edit `feeds.json`.
 
 ## How it works
 
-- A GitHub Action (`.github/workflows/post.yml`) runs `post_feeds.py` every 5 minutes. GitHub often starts scheduled runs 5–15 minutes late, so a new item usually appears on Bluesky within 5–20 minutes.
+- A GitHub Action (`.github/workflows/post.yml`) runs `post_feeds.py` every 5 minutes. GitHub delays scheduled runs, so they really start about 10 minutes apart, and a new item usually appears on Bluesky within about 20 minutes.
 - `state/posted.json` records which items have been posted. The Action commits it back after each run.
 - Posts look like the last Pipedream Jobs version: the text in quotes, then a clickable
   link label (the URL itself is not typed out, so long URLs never use up the 300-character
@@ -27,6 +27,13 @@ Safety limits:
   format, nothing is posted and the run fails so someone notices. Run the workflow in `seed`
   mode to accept the new items as already posted.
 - At most 10 posts per feed per run. Any extra wait for the next run.
+
+When TAIR's feeds can't be read:
+- TAIR's website sometimes refuses a request (403 Forbidden) and works again on the next run.
+  The run logs a warning and still succeeds. Nothing is lost, because the next run catches up.
+- If a feed stays unreadable for an hour, the run fails, so GitHub sends an email. While the
+  problem lasts, a run fails again every 6 hours. `state/feed_outages.json` keeps track of this.
+- Bluesky login or posting errors fail the run right away.
 
 ## One-time setup
 
